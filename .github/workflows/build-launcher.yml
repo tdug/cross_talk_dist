@@ -59,12 +59,14 @@ jobs:
         run: |
           set -euo pipefail
           chmod 644 bin/cross_talk_dist.exe
-          if git diff --quiet -- bin/cross_talk_dist.exe; then
+          git add bin/cross_talk_dist.exe
+          # git diff (unstaged) never sees a newly-added file - compare the
+          # index against HEAD instead, after staging it above.
+          if git diff --cached --quiet; then
             echo "Windows launcher unchanged, nothing to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add bin/cross_talk_dist.exe
           git commit -m "Update bin/cross_talk_dist.exe from launcher source"
           git push
