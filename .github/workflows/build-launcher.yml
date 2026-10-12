@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   test:
@@ -28,9 +29,12 @@ jobs:
 
   # Only Windows needs a compiled launcher - bin/cross_talk_dist is a plain
   # POSIX shebang script for Linux/macOS (see launcher/src/main.rs's doc
-  # comment). This builds it and commits it straight to main, since
+  # comment). This builds it and lands it on main via a PR, since
   # .mcp.json/hooks/hooks.json need it present in the tree, not fetched at
   # install time (that's the chicken-and-egg this whole launcher avoids).
+  # main is branch-protected (no direct pushes, even from this workflow's
+  # token), so a changed binary goes out as its own PR and is merged
+  # immediately - required approvals are 0, so nothing blocks it.
   build-windows:
     needs: test
     runs-on: windows-latest
@@ -46,7 +50,7 @@ jobs:
           name: cross_talk_dist-windows
           path: launcher/target/release/cross_talk_dist.exe
 
-  commit-windows-binary:
+  update-windows-binary:
     needs: build-windows
     runs-on: ubuntu-latest
     steps:
@@ -55,7 +59,9 @@ jobs:
         with:
           name: cross_talk_dist-windows
           path: bin
-      - name: Commit if the binary changed
+      - name: Open a PR if the binary changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           chmod 644 bin/cross_talk_dist.exe
@@ -63,10 +69,18 @@ jobs:
           # git diff (unstaged) never sees a newly-added file - compare the
           # index against HEAD instead, after staging it above.
           if git diff --cached --quiet; then
-            echo "Windows launcher unchanged, nothing to commit."
+            echo "Windows launcher unchanged, nothing to do."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          branch="ci/update-windows-binary-${{ github.run_id }}"
+          git checkout -b "$branch"
           git commit -m "Update bin/cross_talk_dist.exe from launcher source"
-          git push
+          git push origin "$branch"
+          pr_url=$(gh pr create \
+            --title "Update bin/cross_talk_dist.exe from launcher source" \
+            --body "Automated: launcher source changed and the built Windows binary no longer matches what's checked in." \
+            --head "$branch" \
+            --base main)
+          gh pr merge "$pr_url" --squash --delete-branch
