@@ -1,0 +1,54 @@
+#!/bin/sh
+# Downloads (once) and runs the production cross_talk binary for this
+# platform. This repo ships no plugin source - only this launcher and the
+# Claude Code plugin manifest. See README.md.
+#
+# Pinned to the cross_talk release this checkout tracks. Bump alongside a
+# new release to pick up a newer binary.
+set -eu
+
+version="0.2.0"
+base_url="https://cross-talk-releases.s3.us-east-2.amazonaws.com"
+
+os="$(uname -s)"
+arch="$(uname -m)"
+case "$os" in
+    Linux)
+        platform="linux-x86_64"
+        ;;
+    Darwin)
+        case "$arch" in
+            arm64) platform="macos-arm64" ;;
+            x86_64) platform="macos-x86_64" ;;
+            *)
+                echo "cross_talk: unsupported macOS arch: $arch" >&2
+                exit 1
+                ;;
+        esac
+        ;;
+    *)
+        echo "cross_talk: unsupported OS: $os (Windows uses cross_talk_dist.exe instead)" >&2
+        exit 1
+        ;;
+esac
+
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/cross_talk_dist/v${version}"
+bin="$cache_dir/cross_talk"
+
+if [ ! -x "$bin" ]; then
+    mkdir -p "$cache_dir"
+    url="${base_url}/v${version}/cross_talk-v${version}-${platform}"
+    tmp="${bin}.tmp.$$"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$url" -o "$tmp"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q "$url" -O "$tmp"
+    else
+        echo "cross_talk: need curl or wget on PATH to download the binary" >&2
+        exit 1
+    fi
+    chmod +x "$tmp"
+    mv "$tmp" "$bin"
+fi
+
+exec "$bin" "$@"

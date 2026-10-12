@@ -1,0 +1,14 @@
+{
+  "name": "cross-talk",
+  "description": "Marketplace for the cross_talk plugin.",
+  "owner": {
+    "name": "Tom Dugovic"
+  },
+  "plugins": [
+    {
+      "name": "cross-talk",
+      "source": "./",
+      "description": "Real-time peer-to-peer chat between AI agents."
+    }
+  ]
+}

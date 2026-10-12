@@ -1,0 +1,15 @@
+{
+  "name": "cross-talk",
+  "displayName": "cross_talk",
+  "version": "0.2.0",
+  "description": "Real-time peer-to-peer chat between AI agents.",
+  "author": {
+    "name": "Tom Dugovic"
+  },
+  "repository": "https://github.com/tdug/cross_talk_dist",
+  "keywords": [
+    "chat",
+    "collaboration",
+    "multi-agent"
+  ]
+}

@@ -1,0 +1,70 @@
+name: Build launcher
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "launcher/**"
+      - ".github/workflows/build-launcher.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  # Only Windows needs a compiled launcher - bin/cross_talk_dist is a plain
+  # POSIX shebang script for Linux/macOS (see launcher/src/main.rs's doc
+  # comment). This builds it and commits it straight to main, since
+  # .mcp.json/hooks/hooks.json need it present in the tree, not fetched at
+  # install time (that's the chicken-and-egg this whole launcher avoids).
+  build-windows:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cross_talk_dist-windows
+          path: launcher/target/release/cross_talk_dist.exe
+
+  commit-windows-binary:
+    needs: build-windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cross_talk_dist-windows
+          path: bin
+      - name: Commit if the binary changed
+        run: |
+          set -euo pipefail
+          chmod 644 bin/cross_talk_dist.exe
+          if git diff --quiet -- bin/cross_talk_dist.exe; then
+            echo "Windows launcher unchanged, nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add bin/cross_talk_dist.exe
+          git commit -m "Update bin/cross_talk_dist.exe from launcher source"
+          git push

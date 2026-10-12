@@ -1,0 +1,14 @@
+[package]
+name = "cross_talk_dist"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "cross_talk_dist"
+path = "src/main.rs"
+
+[dependencies]
+ureq = { version = "2.10", default-features = false, features = ["tls"] }
+dirs = "5.0"
+sysinfo = "0.39"
