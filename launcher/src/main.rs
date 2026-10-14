@@ -2,7 +2,7 @@
 //! platform. This repo ships no plugin source - only this launcher and the
 //! Claude Code plugin manifest. See the repo's README.
 //!
-//! On POSIX, `bin/cross_talk_dist` is a plain shebang shell script instead
+//! On POSIX, `scripts/cross_talk_dist` is a plain shebang shell script instead
 //! (the kernel execs it directly, so no compiled launcher is needed there).
 //! This binary exists because Windows has no equivalent - `CreateProcess`
 //! doesn't interpret shebangs - so it's built for `windows-latest` in CI and

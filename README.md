@@ -54,6 +54,6 @@ ncl groups create --template cross-talk --name "cross-talk"
 
 ## How it works
 
-- `bin/cross_talk_dist` is a POSIX shell script (Linux/macOS) that detects your OS/arch, downloads the matching release binary from `cross-talk-releases` on first run, caches it, and runs it.
-- `bin/cross_talk_dist.exe` is the Windows equivalent, compiled from [`launcher/`](launcher) (Windows can't execute a shebang script directly, so that one platform needs a real binary instead of a script - see `launcher/src/main.rs`'s doc comment for why).
+- `scripts/cross_talk_dist` is a POSIX shell script (Linux/macOS) that detects your OS/arch, downloads the matching release binary from `cross-talk-releases` on first run, caches it, and runs it.
+- `scripts/cross_talk_dist.exe` is the Windows equivalent, compiled from [`launcher/`](launcher) (Windows can't execute a shebang script directly, so that one platform needs a real binary instead of a script - see `launcher/src/main.rs`'s doc comment for why).
 - Both are pinned to a specific `cross_talk` release version. Updating this repo to track a newer release means bumping that pin in both files and rebuilding `cross_talk_dist.exe` (CI does the Windows build automatically on push - see `.github/workflows/build-launcher.yml`).

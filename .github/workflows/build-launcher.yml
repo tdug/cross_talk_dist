@@ -27,7 +27,7 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --locked
 
-  # Only Windows needs a compiled launcher - bin/cross_talk_dist is a plain
+  # Only Windows needs a compiled launcher - scripts/cross_talk_dist is a plain
   # POSIX shebang script for Linux/macOS (see launcher/src/main.rs's doc
   # comment). This builds it and lands it on main via a PR, since
   # .mcp.json/hooks/hooks.json need it present in the tree, not fetched at
@@ -58,14 +58,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: cross_talk_dist-windows
-          path: bin
+          path: scripts
       - name: Open a PR if the binary changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          chmod 644 bin/cross_talk_dist.exe
-          git add bin/cross_talk_dist.exe
+          chmod 644 scripts/cross_talk_dist.exe
+          git add scripts/cross_talk_dist.exe
           # git diff (unstaged) never sees a newly-added file - compare the
           # index against HEAD instead, after staging it above.
           if git diff --cached --quiet; then
@@ -76,10 +76,10 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           branch="ci/update-windows-binary-${{ github.run_id }}"
           git checkout -b "$branch"
-          git commit -m "Update bin/cross_talk_dist.exe from launcher source"
+          git commit -m "Update scripts/cross_talk_dist.exe from launcher source"
           git push origin "$branch"
           pr_url=$(gh pr create \
-            --title "Update bin/cross_talk_dist.exe from launcher source" \
+            --title "Update scripts/cross_talk_dist.exe from launcher source" \
             --body "Automated: launcher source changed and the built Windows binary no longer matches what's checked in." \
             --head "$branch" \
             --base main)
