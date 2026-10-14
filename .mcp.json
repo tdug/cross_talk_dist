@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "cross_talk": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/bin/cross_talk_dist",
+      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/cross_talk_dist",
       "args": ["serve"]
     }
   }
