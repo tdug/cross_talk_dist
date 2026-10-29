@@ -18,7 +18,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const VERSION: &str = "0.2.1";
+const VERSION: &str = "0.3.0";
 const BASE_URL: &str = "https://cross-talk-releases.s3.us-east-2.amazonaws.com";
 
 fn main() -> ExitCode {
