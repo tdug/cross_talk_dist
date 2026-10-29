@@ -1,0 +1,57 @@
+name: Bump pinned cross_talk version
+
+# Fired by cross_talk_plugin's release.yml (repository_dispatch, since a
+# GITHUB_TOKEN can't trigger workflows across repos) right after it
+# publishes a new release. Bumps the version pin in both launchers and
+# lands it on main via a PR - same pattern build-launcher.yml already uses
+# for the compiled Windows binary, since main is branch-protected.
+on:
+  repository_dispatch:
+    types: [cross_talk_released]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump-pin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bump version pin in both launchers
+        id: bump
+        run: |
+          set -euo pipefail
+          version="${{ github.event.client_payload.version }}"
+          if [ -z "$version" ]; then
+            echo "::error::no version in client_payload"
+            exit 1
+          fi
+          sed -i "s/^version=\".*\"/version=\"${version}\"/" scripts/cross_talk_dist
+          sed -i "s/^const VERSION: &str = \".*\";/const VERSION: \&str = \"${version}\";/" launcher/src/main.rs
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Open a PR with the bumped pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.bump.outputs.version }}"
+          if git diff --quiet; then
+            echo "Pin already at ${version}, nothing to do."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          branch="ci/bump-pin-v${version}"
+          git checkout -b "$branch"
+          git add scripts/cross_talk_dist launcher/src/main.rs
+          git commit -m "Bump pinned cross_talk version to v${version}"
+          git push origin "$branch"
+          pr_url=$(gh pr create \
+            --title "Bump pinned cross_talk version to v${version}" \
+            --body "Automated: cross_talk_plugin released v${version}." \
+            --head "$branch" \
+            --base main)
+          gh pr merge "$pr_url" --squash --delete-branch
