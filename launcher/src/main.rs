@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 const VERSION: &str = "0.3.0";
-const BASE_URL: &str = "https://cross-talk-releases.s3.us-east-2.amazonaws.com";
+const BASE_URL: &str = "https://cross-talk-public.s3.us-east-2.amazonaws.com";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
