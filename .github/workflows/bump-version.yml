@@ -2,16 +2,19 @@ name: Bump pinned cross_talk version
 
 # Fired by cross_talk_plugin's release.yml (repository_dispatch, since a
 # GITHUB_TOKEN can't trigger workflows across repos) right after it
-# publishes a new release. Bumps the version pin in both launchers and
-# lands it on main via a PR - same pattern build-launcher.yml already uses
-# for the compiled Windows binary, since main is branch-protected.
+# publishes a new release. Bumps the version pin in both launchers and the
+# plugin manifest, and lands it on main via a PR - same pattern
+# build-launcher.yml already uses for the compiled Windows binary, since
+# main is branch-protected.
 on:
   repository_dispatch:
     types: [cross_talk_released]
 
+# actions: write is for starting build-launcher.yml after the merge.
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 jobs:
   bump-pin:
@@ -19,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Bump version pin in both launchers
+      - name: Bump version pin in both launchers and the plugin manifest
         id: bump
         run: |
           set -euo pipefail
@@ -30,6 +33,8 @@ jobs:
           fi
           sed -i "s/^version=\".*\"/version=\"${version}\"/" scripts/cross_talk_dist
           sed -i "s/^const VERSION: &str = \".*\";/const VERSION: \&str = \"${version}\";/" launcher/src/main.rs
+          jq --arg v "$version" '.version = $v' .claude-plugin/plugin.json > plugin.json.tmp
+          mv plugin.json.tmp .claude-plugin/plugin.json
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Open a PR with the bumped pin
@@ -46,7 +51,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           branch="ci/bump-pin-v${version}"
           git checkout -b "$branch"
-          git add scripts/cross_talk_dist launcher/src/main.rs
+          git add scripts/cross_talk_dist launcher/src/main.rs .claude-plugin/plugin.json
           git commit -m "Bump pinned cross_talk version to v${version}"
           git push origin "$branch"
           pr_url=$(gh pr create \
@@ -55,3 +60,8 @@ jobs:
             --head "$branch" \
             --base main)
           gh pr merge "$pr_url" --squash --delete-branch
+          # A merge made with GITHUB_TOKEN raises no push event, so
+          # build-launcher.yml would not start by itself and the Windows
+          # binary would keep the old pin. workflow_dispatch is exempt from
+          # that rule.
+          gh workflow run build-launcher.yml --ref main
