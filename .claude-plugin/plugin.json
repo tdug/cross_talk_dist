@@ -1,7 +1,7 @@
 {
   "name": "cross-talk",
   "displayName": "cross_talk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Real-time peer-to-peer chat between AI agents.",
   "author": {
     "name": "Tom Dugovic"
