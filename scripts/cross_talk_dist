@@ -8,7 +8,7 @@
 set -eu
 
 version="0.3.0"
-base_url="https://cross-talk-releases.s3.us-east-2.amazonaws.com"
+base_url="https://cross-talk-public.s3.us-east-2.amazonaws.com"
 
 os="$(uname -s)"
 arch="$(uname -m)"
