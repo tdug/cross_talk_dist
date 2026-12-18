@@ -84,3 +84,51 @@ jobs:
             --head "$branch" \
             --base main)
           gh pr merge "$pr_url" --squash --delete-branch
+
+  # Tags main as v<version> (from .claude-plugin/plugin.json) and publishes a
+  # GitHub release with both launchers attached. Runs after the job above so
+  # the tagged commit already contains the freshly built .exe. A version that
+  # is already tagged is left alone - bump plugin.json's version to cut a new
+  # release (bump-version.yml does that, then starts this workflow). The
+  # release assets are for provenance and manual download only:
+  # plugin installs clone this repo, so the launchers must stay in the tree.
+  release:
+    needs: [build-windows, update-windows-binary]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Not github.sha: the job above may have just merged a new .exe.
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: cross_talk_dist-windows
+          path: built
+      - name: Create the tagged release if this version has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version .claude-plugin/plugin.json)
+          tag="v${version}"
+
+          # All three pins must agree, or the tag would lie about what it ships.
+          grep -qx "version=\"${version}\"" scripts/cross_talk_dist || {
+            echo "scripts/cross_talk_dist does not pin ${version}" >&2; exit 1; }
+          grep -qx "const VERSION: &str = \"${version}\";" launcher/src/main.rs || {
+            echo "launcher/src/main.rs does not pin ${version}" >&2; exit 1; }
+          cmp built/cross_talk_dist.exe scripts/cross_talk_dist.exe || {
+            echo "scripts/cross_talk_dist.exe on main is not the binary this run built" >&2; exit 1; }
+
+          if [ -n "$(git ls-remote --tags origin "refs/tags/${tag}")" ]; then
+            echo "${tag} already exists, nothing to release."
+            exit 0
+          fi
+
+          gh release create "$tag" \
+            --target "$(git rev-parse HEAD)" \
+            --title "$tag" \
+            --generate-notes \
+            scripts/cross_talk_dist.exe \
+            scripts/cross_talk_dist
