@@ -7,7 +7,7 @@
 # new release to pick up a newer binary.
 set -eu
 
-version="0.4.1"
+version="0.5.0"
 base_url="https://cross-talk-public.s3.us-east-2.amazonaws.com"
 
 os="$(uname -s)"
